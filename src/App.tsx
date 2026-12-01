@@ -11,7 +11,7 @@ import { parse, type Route } from './lib/router';
 import { ScrollTrigger, getLenis, scrollTop, startSmoothScroll } from './lib/motion';
 import { byId } from './data/catalog';
 
-const same = (a: Route, b: Route) => a.name === b.name && a.id === b.id;
+const same = (a: Route, b: Route) => a.name === b.name && a.id === b.id && JSON.stringify(a.query) === JSON.stringify(b.query);
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -84,9 +84,9 @@ export default function App() {
   const openSearch = useCallback(() => setSearch(true), []);
 
   let page;
-  if (route.name === 'product' && route.id && byId(route.id)) page = <Product id={route.id} />;
-  else if (route.name === 'category' && route.id) page = <Category id={route.id} />;
-  else if (route.name === 'upload' && route.id) page = <Upload id={route.id} />;
+  if (route.name === 'product' && route.id && byId(route.id)) page = <Product id={route.id} query={route.query} />;
+  else if (route.name === 'category' && route.id) page = <Category id={route.id} query={route.query} />;
+  else if (route.name === 'upload' && route.id) page = <Upload id={route.id} query={route.query} />;
   else if (route.name === 'checkout') page = <Checkout />;
   else if (route.name === 'track') page = <Track id={route.id} />;
   else if (route.name === 'bulk') page = <Bulk />;
@@ -100,9 +100,9 @@ export default function App() {
         Concept store for The Roots · sample prices · no real payments
       </div>
       <Header onLogin={() => setLogin(true)} onSearch={openSearch} />
-      <main id="main" key={`${route.name}-${route.id ?? ''}`}>{page}</main>
+      <main id="main" key={`${route.name}-${route.id ?? ''}-${JSON.stringify(route.query)}`}>{page}</main>
       <Footer />
-      <SideTab />
+      <SideTab hidden={['product', 'upload', 'checkout'].includes(route.name)} />
       <CartDrawer />
       <LoginModal open={login} onClose={() => setLogin(false)} />
       <SearchOverlay open={search} onClose={() => setSearch(false)} />

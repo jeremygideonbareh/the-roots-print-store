@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PRODUCTS, CATEGORIES, inr, fromPrice, wa, LOGO_INK } from '../data/catalog';
-import { href } from '../lib/router';
+import { PRODUCTS, CATEGORIES, inr, fromPrice, wa, units, LOGO_INK } from '../data/catalog';
+import { href, configQuery, type Config } from '../lib/router';
 import { useCart } from '../lib/cart';
 import { gsap, getLenis, motionOff } from '../lib/motion';
 import Icon from './Icon';
@@ -13,7 +13,8 @@ function Layer({ open, onClose, children, side = 'center', label }: { open: bool
     if (!open) return;
     opener.current = document.activeElement;
     getLenis()?.stop();
-    document.body.style.overflow = 'hidden';
+    // lock the page on <html>, so the sticky header keeps its place behind the layer
+    document.documentElement.style.overflow = 'hidden';
     const b = box.current;
     if (b && !motionOff()) {
       if (side === 'right') gsap.fromTo(b, { xPercent: 100 }, { xPercent: 0, duration: 0.55, ease: 'expo.out' });
@@ -39,7 +40,7 @@ function Layer({ open, onClose, children, side = 'center', label }: { open: bool
     return () => {
       window.removeEventListener('keydown', key);
       getLenis()?.start();
-      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
       (opener.current as HTMLElement | null)?.focus?.();
     };
   }, [open, onClose, side]);
@@ -82,7 +83,14 @@ export function CartDrawer() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold leading-tight">{i.name}</p>
                     <p className="mt-0.5 text-[13px] text-ink/60">{i.summary}</p>
-                    {i.file && <p className="mt-0.5 truncate text-[12px] text-moss">File: {i.file}</p>}
+                    {i.file ? (
+                      <p className="mt-0.5 truncate text-[12px] text-moss">Artwork: {i.file}</p>
+                    ) : (
+                      <p className="mt-0.5 text-[12px] text-clay2">
+                        Artwork needed ·{' '}
+                        <a href={href(`upload/${i.productId}`)} onClick={close} className="font-semibold underline">upload now</a> or we'll design it with you
+                      </p>
+                    )}
                     <div className="mt-1 flex items-center justify-between">
                       <span className="font-bold">{inr(i.total, 2)}</span>
                       <button type="button" onClick={() => cart.remove(i.key)} className="min-h-9 px-1 text-[13px] text-ink/55 underline hover:text-clay">Remove</button>
@@ -197,7 +205,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
       <div className="overflow-hidden rounded-3xl bg-paper shadow-2xl">
         <div className="flex items-center gap-3 border-b border-line bg-white px-5">
           <Icon name="search" className="text-ink/50" />
-          <input id="site-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search stickers, invitations, ID cards…" className="min-h-16 flex-1 bg-transparent text-lg outline-none" />
+          <input id="site-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search stickers, invitations, ID cards…" className="min-h-16 flex-1 bg-transparent text-lg outline-none focus-visible:outline-none" />
           <button type="button" onClick={onClose} className="label rounded-md border border-line px-2 py-1 text-ink/60">Esc</button>
         </div>
         <div className="max-h-[65svh] overflow-y-auto p-5" data-lenis-prevent>
@@ -219,7 +227,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                     <img src={p.images[0]} alt="" className="h-14 w-14 rounded-xl bg-tile object-contain" />
                     <span>
                       <span className="block font-bold leading-tight">{p.name}</span>
-                      <span className="text-[13px] text-ink/55">From {inr(fromPrice(p))}* · {p.moq} {p.unit}</span>
+                      <span className="text-[13px] text-ink/55">{units(p.moq, p.unit)} from {inr(fromPrice(p))}*</span>
                     </span>
                   </a>
                 </li>
@@ -232,18 +240,18 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   );
 }
 
-export function StartModal({ open, onClose, productId, productName }: { open: boolean; onClose: () => void; productId: string; productName: string }) {
+export function StartModal({ open, onClose, productId, productName, config, summary }: { open: boolean; onClose: () => void; productId: string; productName: string; config: Config; summary: string }) {
   const paths = [
-    { icon: 'upload', t: 'Upload your design', d: 'Already have artwork? Upload a PDF, PNG or JPG.', href: href(`upload/${productId}`), ext: false },
-    { icon: 'brush', t: 'Design with The Roots', d: 'Our designers create it with you on WhatsApp. We send a proof before printing.', href: wa(`Hi The Roots, I'd like you to design my ${productName}.`), ext: true },
-    { icon: 'grid', t: 'Start from a template', d: 'Pick a ready-made layout and we personalise it. Template library coming soon.', href: wa(`Hi The Roots, can I see templates for ${productName}?`), ext: true },
+    { icon: 'upload', t: 'Upload your design', d: 'Already have artwork? Upload a PDF, PNG or JPG.', href: href(`upload/${productId}?${configQuery(config)}`), ext: false },
+    { icon: 'brush', t: 'Design with The Roots', d: 'Our designers create it with you on WhatsApp. We send a proof before printing.', href: wa(`Hi The Roots, I'd like you to design my ${productName} (${summary}).`), ext: true },
+    { icon: 'grid', t: 'Start from a template', d: 'Pick a ready-made layout and we personalise it. Template library coming soon.', href: wa(`Hi The Roots, can I see templates for ${productName} (${summary})?`), ext: true },
   ];
   return (
     <Layer open={open} onClose={onClose} label="How do you want to start?">
       <div className="overflow-hidden rounded-3xl bg-paper shadow-2xl">
         <div className="flex items-center justify-between border-b border-line bg-white px-6 py-4">
           <div>
-            <p className="label text-clay">{productName}</p>
+            <p className="label text-clay">{productName} · {summary}</p>
             <p className="text-xl font-bold">How do you want to start?</p>
           </div>
           <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center" aria-label="Close"><Icon name="close" /></button>
@@ -282,16 +290,19 @@ export function curtain(swap: () => void) {
     .to(el, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.6, ease: 'expo.out', delay: 0.08 });
 }
 
-export function SideTab() {
+export function SideTab({ hidden }: { hidden?: boolean }) {
+  if (hidden) return null;
   return (
     <a
       href={wa('Hi The Roots, could I get a quote?')}
       target="_blank"
       rel="noreferrer"
-      className="fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 items-center gap-2 rounded-l-xl bg-clay px-2.5 py-4 text-[12px] font-bold uppercase tracking-wider text-white shadow-lg transition-colors hover:bg-plum sm:flex"
+      className="group fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 items-center gap-2 rounded-l-xl bg-clay px-2 py-3 text-[12px] font-bold uppercase tracking-wider text-white shadow-lg transition-colors hover:bg-plum sm:flex"
       style={{ writingMode: 'vertical-rl' }}
     >
-      <Icon name="whatsapp" size={18} /> Get a quote
+      <Icon name="whatsapp" size={18} />
+      <span className="hidden group-hover:inline group-focus-visible:inline">Get a quote</span>
+      <span className="sr-only">Get a quote on WhatsApp</span>
     </a>
   );
 }

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, type ElementType } from 'react';
-import { CONTACT, LOGO_INK, fromPrice, inr, wa, type Product } from '../data/catalog';
+import { CONTACT, LOGO_INK, fromPrice, inr, wa, units, isPhoto, type Product } from '../data/catalog';
 import { href } from '../lib/router';
 import { gsap, motionOff, setMotion, ScrollTrigger } from '../lib/motion';
 import Icon from './Icon';
@@ -25,16 +25,16 @@ export function ProductCard({ p, badge }: { p: Product; badge?: string }) {
   return (
     <a href={href(`product/${p.id}`)} className="pcard group block">
       <div className="card-tile aspect-square">
-        <img src={p.images[0]} alt={p.name} loading="lazy" className={`pimg h-full w-full ${p.realWork ? 'object-cover' : 'object-contain p-2'}`} />
+        <img src={p.images[0]} alt={p.name} loading="lazy" className={`pimg h-full w-full ${isPhoto(p.images[0]) ? 'object-cover' : 'object-contain p-2'}`} />
         {badge && <span className="label absolute left-3 top-3 rounded-full bg-clay px-2.5 py-1 text-[10px] text-white">{badge}</span>}
-        {p.realWork && <span className="label absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] text-plum">Our work</span>}
+        {isPhoto(p.images[0]) && <span className="label absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] text-plum">Our work</span>}
         <span className="pcta absolute inset-x-3 bottom-3 flex items-center justify-between rounded-xl bg-night px-3 py-2.5 text-[13px] font-bold text-oat">
           Customise <Icon name="arrow" size={18} />
         </span>
       </div>
       <p className="mt-3 text-[15px] font-bold leading-snug text-ink group-hover:text-clay">{p.name}</p>
       <p className="mt-0.5 text-[13px] text-ink/55">
-        {p.moq} {p.unit} from <span className="font-semibold text-ink/80">{inr(fromPrice(p))}</span>*
+        {units(p.moq, p.unit)} from <span className="font-semibold text-ink/80">{inr(fromPrice(p))}</span>*
       </p>
     </a>
   );
@@ -61,7 +61,7 @@ export function Footer() {
     };
   }, []);
   return (
-    <footer ref={root} className="mt-24 overflow-hidden bg-tile">
+    <footer ref={root} className="mt-12 overflow-hidden bg-tile">
       <div className="shop grid gap-10 pb-6 pt-14 md:grid-cols-[1fr_1fr_1fr_1.3fr]">
         <div>
           <p className="mb-3 font-bold">Shop</p>
@@ -92,7 +92,7 @@ export function Footer() {
           <p className="mt-4 text-[13px] text-ink/55">Payments by UPI, cards and net banking (Razorpay). GST invoice on every order.</p>
         </div>
       </div>
-      <div data-bigword className="flex justify-center overflow-hidden px-4" aria-hidden="true">
+      <div data-bigword className="flex justify-center overflow-hidden px-4 pb-[0.16em]" aria-hidden="true">
         {WORD.split('').map((l, i) => (
           <span key={i} data-letter className="font-display inline-block text-[clamp(4rem,20vw,17rem)] font-semibold italic leading-[0.82] text-plum">{l}</span>
         ))}

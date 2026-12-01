@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES, CONTACT, PRODUCTS, byId, inr, priceFor, readyBy, wa, type CategoryId } from '../data/catalog';
-import { href } from '../lib/router';
+import { CATEGORIES, CONTACT, PRODUCTS, byId, inr, priceFor, readyBy, wa, units, extraDays, isPhoto, type CategoryId } from '../data/catalog';
+import { href, readConfig } from '../lib/router';
 import { useCart } from '../lib/cart';
-import { gsap, useGSAP, motionOff, reveal } from '../lib/motion';
+import { gsap, useGSAP, motionOff, reveal, getLenis, isTouch } from '../lib/motion';
 import { ProductCard, SampleNote, Words } from '../components/Bits';
 import Icon from '../components/Icon';
 
-function PageHead({ eyebrow, title, blurb, em = [] }: { eyebrow: string; title: string; blurb?: string; em?: string[] }) {
+function PageHead({ eyebrow, title, blurb, em = [], image }: { eyebrow: string; title: string; blurb?: string; em?: string[]; image?: string }) {
+  const art = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!art.current || motionOff()) return;
+    gsap.fromTo(art.current, { y: 60, rotate: -8, autoAlpha: 0 }, { y: 0, rotate: 0, autoAlpha: 1, duration: 1.3, ease: 'expo.out', delay: 0.2 });
+    gsap.to(art.current, { y: -14, rotate: 2, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.4 });
+  }, [image]);
   return (
     <section className="hero-grad relative overflow-hidden text-oat">
-      <div className="shop py-12 sm:py-16">
+      {image && <img ref={art} src={image} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-6 right-[4%] hidden w-[min(34vw,420px)] drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)] md:block" />}
+      <div className="shop relative py-12 sm:py-16">
         <p data-rise className="label text-oat/70">{eyebrow}</p>
         <Words as="h1" text={title} className="mt-2 max-w-[20ch] text-[clamp(2rem,4.6vw,3.4rem)] font-extrabold leading-[1.04] tracking-[-0.03em]" em={em} />
         {blurb && <p data-rise className="mt-3 max-w-xl text-oat/80">{blurb}</p>}
@@ -18,11 +25,11 @@ function PageHead({ eyebrow, title, blurb, em = [] }: { eyebrow: string; title: 
   );
 }
 
-export function Category({ id }: { id: string }) {
+export function Category({ id, query = {} }: { id: string; query?: Record<string, string> }) {
   const root = useRef<HTMLDivElement>(null);
   const cat = CATEGORIES.find((c) => c.id === (id as CategoryId)) ?? CATEGORIES[0];
-  const [group, setGroup] = useState('All');
-  useEffect(() => setGroup('All'), [id]);
+  const [group, setGroup] = useState(query.g && cat.groups.includes(query.g) ? query.g : 'All');
+  const headArt = PRODUCTS.find((p) => p.category === cat.id && !isPhoto(p.images[0]))?.images[0];
   const items = PRODUCTS.filter((p) => p.category === cat.id && (group === 'All' || p.group === group));
   useGSAP(() => reveal(root.current), { scope: root, dependencies: [id] });
   useEffect(() => {
@@ -31,7 +38,7 @@ export function Category({ id }: { id: string }) {
   }, [group, id]);
   return (
     <div ref={root} key={id}>
-      <PageHead eyebrow={`Shop · ${cat.name}`} title={cat.name} blurb={`${cat.blurb} Low minimums, free proof before print, pickup in Mawlai or courier.`} />
+      <PageHead eyebrow={`Shop · ${cat.name}`} title={cat.name} image={headArt} blurb={`${cat.blurb} Low minimums, free proof before print, pickup in Mawlai or courier.`} />
       <div className="shop py-8">
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2">
           {['All', ...cat.groups].map((g) => (
@@ -57,7 +64,7 @@ export function Bulk() {
   const items = PRODUCTS.filter((p) => p.bulk);
   return (
     <div ref={root}>
-      <PageHead eyebrow="Bulk / B2B" title="Bulk printing for schools, events and businesses." em={['Bulk']} blurb="Wholesale pricing on IDs, handbooks, business cards, labels, letterheads and packaging. GST invoice on every order." />
+      <PageHead eyebrow="Bulk / B2B" title="Bulk printing for schools, events and businesses." em={['Bulk']} image={`${import.meta.env.BASE_URL}img/products/hero_idcard.webp`} blurb="Wholesale pricing on IDs, handbooks, business cards, labels, letterheads and packaging. GST invoice on every order." />
       <div className="shop py-10">
         <div className="grid gap-3 md:grid-cols-3" data-stagger>
           {[['Schools & colleges', 'ID cards, handbooks, certificates and stationery for the whole year.'], ['Conferences & MUNs', 'Delegate passes, booklets and badges, with last-minute changes handled.'], ['Brands & shops', 'Labels, bags, boxes and business cards at volume prices.']].map(([t, d]) => (
@@ -80,8 +87,12 @@ export function Bulk() {
   );
 }
 
-export function Upload({ id }: { id: string }) {
+export function Upload({ id, query = {} }: { id: string; query?: Record<string, string> }) {
   const p = byId(id) ?? PRODUCTS[0];
+  const cfg = readConfig(query, p.quantities.length - 1);
+  const si = Math.min(cfg.s, p.sizes.length - 1);
+  const mi = Math.min(cfg.m, p.materials.length - 1);
+  const fi = p.finishes ? Math.min(cfg.f, p.finishes.length - 1) : 0;
   const cart = useCart();
   const root = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
@@ -90,8 +101,9 @@ export function Upload({ id }: { id: string }) {
   const [job, setJob] = useState('');
   const [over, setOver] = useState(false);
   const [err, setErr] = useState('');
-  const qty = p.quantities[Math.min(2, p.quantities.length - 1)];
-  const price = priceFor(p, qty, 0, 0, 0);
+  const qty = p.quantities[cfg.q];
+  const price = priceFor(p, qty, si, mi, fi);
+  const summary = `${p.sizes[si].label} · ${p.materials[mi].label}${p.finishes ? ' · ' + p.finishes[fi].label : ''} · ${units(qty, p.unit)}`;
   useGSAP(() => reveal(root.current), { scope: root });
 
   const take = (f?: File | null) => {
@@ -108,7 +120,7 @@ export function Upload({ id }: { id: string }) {
 
   const add = () => {
     if (!file) return setErr('Add your design file first.');
-    cart.add({ productId: p.id, name: p.name, image: file.url ?? p.images[0], summary: `${p.sizes[0].label} · ${p.materials[0].label} · ${qty} ${p.unit}`, qty, total: price.total, file: file.name }, preview.current?.querySelector('img') ?? null);
+    cart.add({ productId: p.id, name: p.name, image: file.url ?? p.images[0], summary, qty, total: price.total, file: file.name }, preview.current?.querySelector('img') ?? null);
   };
 
   return (
@@ -156,12 +168,12 @@ export function Upload({ id }: { id: string }) {
               <img src={p.images[0]} alt="" className="h-20 w-20 rounded-xl bg-tile object-contain" />
               <div>
                 <p className="font-bold">{p.name}</p>
-                <p className="text-[13px] text-ink/55">{p.sizes[0].label} · {p.materials[0].label} · {qty} {p.unit}</p>
-                <a href={href(`product/${p.id}`)} className="text-[13px] font-semibold text-plum2 underline">Change options</a>
+                <p className="text-[13px] text-ink/55">{summary}</p>
+                <a href={href(`product/${p.id}?${new URLSearchParams(query).toString()}`)} className="text-[13px] font-semibold text-plum2 underline">Change options</a>
               </div>
             </div>
             <div className="mt-4 flex justify-between border-t border-line pt-4"><span className="text-ink/60">Total (GST incl.)*</span><span className="text-xl font-extrabold">{inr(price.total, 2)}</span></div>
-            <p className="mt-1 text-right text-[12.5px] text-ink/55">Ready by {readyBy(p.days)}</p>
+            <p className="mt-1 text-right text-[12.5px] text-ink/55">Ready by {readyBy(p.days + extraDays(qty))}</p>
             <button type="button" onClick={add} className="btn btn-clay mt-4 w-full"><Icon name="cart" size={18} /> Add to cart</button>
             <SampleNote className="mt-3" />
           </div>
@@ -192,7 +204,20 @@ export function Checkout() {
     if (!pickup && !form.address.trim()) er.address = 'Enter your delivery address.';
     if (!pickup && !/^\d{6}$/.test(form.pin)) er.pin = 'Enter a 6-digit PIN code.';
     setErrors(er);
-    if (Object.keys(er).length) return;
+    const first = Object.keys(er)[0];
+    if (first) {
+      // take the shopper to the first problem, on phones the errors are otherwise off screen
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`co-${first}`);
+        if (!el) return;
+        const l = getLenis();
+        const y = el.getBoundingClientRect().top + window.scrollY - 140;
+        el.focus({ preventScroll: true });
+        if (l && !isTouch()) l.scrollTo(y, { duration: 0.8 });
+        else el.scrollIntoView({ behavior: motionOff() ? 'auto' : 'smooth', block: 'center' });
+      });
+      return;
+    }
     const no = 'RT' + String(Date.now()).slice(-6);
     try {
       localStorage.setItem('roots-store-last-order', JSON.stringify({ no, email: form.email, pickup, at: Date.now() }));
@@ -206,8 +231,8 @@ export function Checkout() {
   const field = (k: keyof typeof form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="grid gap-1.5 text-[14px] font-bold">
       {label}
-      <input id={`co-${k}`} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={`min-h-12 rounded-xl border bg-white px-4 text-base font-normal outline-none focus:border-plum2 ${errors[k] ? 'border-clay2' : 'border-line'}`} aria-invalid={!!errors[k]} {...props} />
-      {errors[k] && <span className="text-[13px] font-semibold text-clay2">{errors[k]}</span>}
+      <input id={`co-${k}`} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={`min-h-12 rounded-xl border bg-white px-4 text-base font-normal outline-none focus:border-plum2 ${errors[k] ? 'border-clay2' : 'border-line'}`} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `co-${k}-err` : undefined} {...props} />
+      {errors[k] && <span id={`co-${k}-err`} role="alert" className="text-[13px] font-semibold text-clay2">{errors[k]}</span>}
     </label>
   );
 
@@ -280,8 +305,8 @@ export function Checkout() {
                   {cart.items.map((i) => (
                     <li key={i.key} className="flex gap-3">
                       <img src={i.image} alt="" className="h-14 w-14 rounded-lg bg-tile object-contain" />
-                      <span className="min-w-0 flex-1 text-[13px]"><span className="block font-bold">{i.name}</span><span className="text-ink/55">{i.summary}</span></span>
-                      <span className="text-[14px] font-bold">{inr(i.total)}</span>
+                      <span className="min-w-0 flex-1 text-[13px]"><span className="block font-bold">{i.name}</span><span className="text-ink/55">{i.summary}</span><span className={`block ${i.file ? 'text-moss' : 'text-clay2'}`}>{i.file ? `Artwork: ${i.file}` : 'Artwork: we will contact you for it, or design it with you'}</span></span>
+                      <span className="text-[14px] font-bold">{inr(i.total, 2)}</span>
                     </li>
                   ))}
                 </ul>
@@ -290,7 +315,7 @@ export function Checkout() {
                   <div className="flex justify-between"><span className="text-ink/60">Delivery</span><span>{pickup ? 'Free pickup' : inr(shipping)}</span></div>
                   <div className="mt-2 flex justify-between text-lg font-extrabold"><span>Total</span><span>{inr(total, 2)}</span></div>
                 </div>
-                <button type="submit" className="btn btn-clay mt-4 w-full">Place order · {inr(total)}</button>
+                <button type="submit" className="btn btn-clay mt-4 w-full">Place order · {inr(total, 2)}</button>
                 <SampleNote className="mt-3" />
               </div>
             </aside>

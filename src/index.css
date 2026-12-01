@@ -107,7 +107,7 @@ html.lenis body {
   transform: scale(1.06) rotate(-1.5deg);
 }
 .pcard .pcta {
-  transform: translateY(110%);
+  transform: translateY(calc(100% + 16px));
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .pcard:hover .pcta,
@@ -209,4 +209,18 @@ html.touch .reel-scroller::-webkit-scrollbar {
 /* fieldsets default to min-content width, which let the quantity row push the page wide */
 fieldset {
   min-width: 0;
+}
+
+/* motion off: the kit section shows the finished stack without the long scroll */
+.motion-off [data-kit] {
+  height: auto;
+}
+.motion-off [data-kit] > div {
+  position: relative;
+  top: 0;
+  height: auto;
+  padding-block: 4rem;
+}
+.motion-off [data-kit-label] {
+  color: #231c26;
 }

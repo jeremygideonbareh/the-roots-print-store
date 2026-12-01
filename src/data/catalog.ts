@@ -348,3 +348,26 @@ export const OUR_WORK = [
   { img: photo('DYT5IDIBBAV_01'), title: 'Portrait booth', note: 'Events' },
   { img: photo('DXoaqLID9nP_01'), title: 'Door to Love poster', note: 'Design' },
 ];
+
+/** Products shown under each home tab, in display order (8 each, so the grid fills two rows). */
+export const TAB_MEMBERS: Record<string, string[]> = {
+  best: ['round-stickers', 'wedding-invitations', 'event-id-cards', 'business-cards', 'sticker-sheets', 'product-labels', 'posters', 'paper-bags'],
+  weddings: ['wedding-invitations', 'welcome-boards', 'thank-you-cards', 'round-stickers', 'event-backdrops', 'paper-bags', 'sticker-sheets', 'hang-tags'],
+  events: ['event-id-cards', 'event-handbooks', 'pin-badges', 'event-backdrops', 'posters', 'rollup-standees', 'welcome-boards', 'sticker-sheets'],
+  brands: ['round-stickers', 'die-cut-stickers', 'product-labels', 'business-cards', 'paper-bags', 'mailer-boxes', 'hang-tags', 'letterheads'],
+};
+PRODUCTS.forEach((p) => {
+  p.tabs = Object.keys(TAB_MEMBERS).filter((t) => TAB_MEMBERS[t].includes(p.id));
+});
+
+const SINGULAR: Record<string, string> = { pcs: 'piece', sheets: 'sheet', sets: 'set', boards: 'board', copies: 'copy', backdrops: 'backdrop', standees: 'standee', bags: 'bag', boxes: 'box' };
+const PLURAL: Record<string, string> = { pcs: 'pieces' };
+/** "1 piece", "25 pieces", "1 backdrop", "50 sets" */
+export const units = (n: number, unit: string) => `${n.toLocaleString('en-IN')} ${n === 1 ? SINGULAR[unit] ?? unit : PLURAL[unit] ?? unit}`;
+export const perUnit = (unit: string) => SINGULAR[unit] ?? unit;
+
+/** Extra working days for big runs. */
+export const extraDays = (qty: number) => (qty >= 5000 ? 2 : qty >= 1000 ? 1 : 0);
+
+/** A photo of real work (not a render). */
+export const isPhoto = (src: string) => src.includes('/photos/');

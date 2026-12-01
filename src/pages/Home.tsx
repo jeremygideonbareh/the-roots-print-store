@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES, OUR_WORK, PRODUCTS, TABS, productImg, photo, wa } from '../data/catalog';
+import { CATEGORIES, OUR_WORK, PRODUCTS, TABS, TAB_MEMBERS, byId, productImg, photo, wa, isPhoto, type Product as P } from '../data/catalog';
 import { href } from '../lib/router';
 import { gsap, Flip, useGSAP, motionOff, isTouch, reveal, magnetic, ScrollTrigger, getLenis } from '../lib/motion';
 import { RootsCanvas } from '../lib/roots';
@@ -19,7 +19,7 @@ const FLOATS = [
 
 const TRUST = [
   { icon: 'file', t: 'GST invoice', d: 'on every order' },
-  { icon: 'shield', t: 'Proof first', d: 'we print after you approve' },
+  { icon: 'shield', t: 'Proof first', d: 'nothing prints till you approve' },
   { icon: 'pin', t: 'Pickup in Mawlai', d: 'or courier anywhere' },
   { icon: 'refresh', t: 'Easy reorders', d: 'repeat a job in one tap' },
 ];
@@ -31,9 +31,18 @@ const STEPS = [
   { t: 'Pick up or get it delivered', d: 'Collect from our Mawlai studio, or we courier it to you.' },
 ];
 
+// the brand kit stack: each render's resting spot on the stage
+const KIT: { id: string; label: string; style: React.CSSProperties }[] = [
+  { id: 'hero_sheet', label: 'Sticker sheets', style: { left: '4%', top: '6%', width: '34%' } },
+  { id: 'hero_card', label: 'Business cards', style: { left: '30%', top: '30%', width: '46%' } },
+  { id: 'hero_idcard', label: 'Event passes', style: { right: '2%', top: '4%', width: '30%' } },
+  { id: 'hero_badge', label: 'Pin badges', style: { left: '6%', bottom: '8%', width: '30%' } },
+  { id: 'hero_sticker', label: 'Logo stickers', style: { right: '6%', bottom: '6%', width: '38%' } },
+];
+
 const OCCASIONS = [
-  { t: 'Weddings', d: 'Invitations, welcome boards, thank-you cards', img: photo('DXJ1ydoCU4S_04'), link: 'category/weddings' },
-  { t: 'Conferences & MUNs', d: 'IDs, handbooks, badges, backdrops', img: photo('DdO-jsHymsp_01'), link: 'category/events' },
+  { t: 'Weddings', d: 'Invitations, welcome boards, thank-you cards', img: photo('DYzf7cOCWPY_02'), link: 'category/weddings' },
+  { t: 'Conferences & MUNs', d: 'IDs, handbooks, badges, backdrops', img: productImg('idcard'), link: 'category/events' },
   { t: 'Cafés & small brands', d: 'Stickers, labels, bags, boxes', img: productImg('labels'), link: 'category/packaging' },
   { t: 'Festivals & launches', d: 'Press walls, standees, posters', img: photo('DXJqCPyielC_03'), link: 'category/signage' },
 ];
@@ -144,6 +153,18 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
         q('[data-step]').forEach((s) => gsap.fromTo(s.querySelector('[data-node]'), { scale: 0 }, { scale: 1, ease: 'back.out(3)', duration: 0.6, scrollTrigger: { trigger: s, start: 'top 70%', toggleActions: 'play none none reverse' } }));
       }
 
+      // brand kit: each piece drops onto the stack and its label lights as you scroll through
+      const kit = q('[data-kit]')[0];
+      const items = q('[data-kit-item]');
+      const labels = q('[data-kit-label]');
+      const ktl = gsap.timeline({ scrollTrigger: { trigger: kit, start: 'top top', end: 'bottom bottom', scrub: true } });
+      items.forEach((it, i) => {
+        ktl.fromTo(it, { yPercent: 140, xPercent: i % 2 ? 30 : -30, rotate: i % 2 ? 24 : -24, scale: 0.7, autoAlpha: 0 }, { yPercent: 0, xPercent: 0, rotate: [-6, 4, 8, -10, 6][i], scale: 1, autoAlpha: 1, duration: 1, ease: 'power3.out' }, i * 0.9);
+        ktl.to(labels[i], { color: '#231c26', duration: 0.3 }, i * 0.9 + 0.2);
+        if (i > 0) ktl.to(labels[i - 1], { color: 'rgba(35,28,38,0.55)', duration: 0.3 }, i * 0.9 + 0.2);
+      });
+      ktl.to({}, { duration: 0.6 });
+
       // finishes marquee, faster with scroll velocity
       const mq = q('[data-marquee]')[0] as HTMLElement;
       let x = 0;
@@ -175,7 +196,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       Flip.from(state, { duration: 0.6, ease: 'power3.inOut', absolute: true, onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }), onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.25 }) });
     });
   };
-  const shown = PRODUCTS.filter((p) => p.tabs?.includes(tab)).slice(0, 8);
+  const shown = (TAB_MEMBERS[tab] ?? []).map((id) => byId(id)).filter(Boolean) as P[];
 
   return (
     <div ref={root}>
@@ -203,7 +224,9 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
               ))}
             </h1>
             <p data-hero-up className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[15px] text-oat/90 md:justify-start">
-              <span>📦 Low minimums</span><span>✅ Free proof before print</span><span>🚚 Pickup or courier</span>
+              <span className="flex items-center gap-1.5"><Icon name="bag" size={17} className="text-[#f0b08f]" />Low minimums</span>
+              <span className="flex items-center gap-1.5"><Icon name="shield" size={17} className="text-[#f0b08f]" />Free proof before print</span>
+              <span className="flex items-center gap-1.5"><Icon name="truck" size={17} className="text-[#f0b08f]" />Pickup or courier</span>
             </p>
             <button data-hero-up type="button" onClick={onSearch} className="mt-7 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white px-5 text-left text-ink shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5 md:max-w-[520px]" aria-label="Search products">
               <span className="flex-1 truncate text-[16px] text-ink/50">
@@ -264,6 +287,35 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
         </div>
       </section>
 
+      {/* KIT: products stack into one brand kit as you scroll */}
+      <section data-kit className="relative h-[260vh] bg-paper" aria-label="Everything with your name on it">
+        <div className="sticky top-[62px] flex h-[calc(100svh-62px)] items-center overflow-hidden">
+          <div className="shop grid items-center gap-6 md:grid-cols-[0.9fr_1.1fr]">
+            <div>
+              <p className="label text-clay">One studio, every piece</p>
+              <h2 className="mt-2 text-[clamp(1.9rem,4vw,3.2rem)] font-extrabold leading-[1.04] tracking-[-0.03em]">
+                Everything with your name on it, <span className="font-display font-medium italic text-clay">from one place.</span>
+              </h2>
+              <ol className="mt-6 grid gap-2">
+                {KIT.map((k, i) => (
+                  <li key={k.id} data-kit-label className="flex items-center gap-3 text-[clamp(1rem,1.6vw,1.25rem)] font-bold text-ink/30">
+                    <span className="label w-7 text-clay">0{i + 1}</span>
+                    {k.label}
+                  </li>
+                ))}
+              </ol>
+              <a href="#shop" className="btn btn-plum mt-7">Build your kit <Icon name="arrow" size={18} /></a>
+            </div>
+            <div className="relative mx-auto aspect-square w-full max-w-[560px]" aria-hidden="true">
+              <div className="absolute inset-[8%] rounded-full bg-tile" />
+              {KIT.map((k) => (
+                <img key={k.id} data-kit-item src={productImg(k.id)} alt="" className="absolute object-contain drop-shadow-[0_24px_30px_rgba(35,28,38,0.22)]" style={k.style} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* TRUST */}
       <section className="shop py-20 text-center">
         <span data-rise className="label inline-block rounded-full bg-[#e9f0e4] px-3 py-1.5 text-moss">Your local printer, now online</span>
@@ -296,7 +348,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
             {OUR_WORK.map((w) => (
               <figure key={w.title} className="reel-frame relative overflow-hidden rounded-2xl bg-tile">
                 <img src={w.img} alt={w.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
-                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night/85 to-transparent p-4 pt-12 text-oat">
+                <figcaption className="absolute inset-x-2 bottom-2 rounded-xl bg-night/92 px-3.5 py-2.5 text-oat">
                   <span className="label block text-oat/70">{w.note}</span>
                   <span className="text-[15px] font-bold">{w.title}</span>
                 </figcaption>
@@ -338,14 +390,16 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       <section className="shop py-20">
         <p data-rise className="label text-clay">Shop by occasion</p>
         <Words text="Whatever you're planning, we print for it." className="mt-2 max-w-[20ch] text-[clamp(1.8rem,3.6vw,2.8rem)] font-extrabold leading-[1.06] tracking-[-0.03em]" em={['planning,']} />
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {OCCASIONS.map((o) => (
-            <a key={o.t} href={href(o.link)} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-tile" data-clip>
-              <img src={o.img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night/90 via-night/40 to-transparent p-5 pt-16 text-oat">
-                <span className="block text-xl font-extrabold">{o.t}</span>
-                <span className="text-[13px] text-oat/80">{o.d}</span>
-                <span className="mt-3 flex items-center gap-1 text-[13px] font-bold text-[#f0b08f]">Shop <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" /></span>
+            <a key={o.t} href={href(o.link)} className="group flex flex-col overflow-hidden rounded-2xl bg-plum text-oat" data-clip>
+              <span className="block aspect-[4/3.4] overflow-hidden bg-tile">
+                <img src={o.img} alt="" loading="lazy" className={`h-full w-full transition-transform duration-700 group-hover:scale-105 ${isPhoto(o.img) ? 'object-cover' : 'object-contain p-2'}`} />
+              </span>
+              <span className="flex flex-1 flex-col p-4 sm:p-5">
+                <span className="block text-[17px] font-extrabold leading-tight sm:text-xl">{o.t}</span>
+                <span className="mt-1 text-[12.5px] text-oat/75 sm:text-[13px]">{o.d}</span>
+                <span className="mt-auto flex items-center gap-1 pt-3 text-[13px] font-bold text-[#f0b08f]">Shop <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" /></span>
               </span>
             </a>
           ))}
@@ -356,11 +410,11 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       <section className="shop pb-6">
         <div data-stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {CATEGORIES.map((c) => {
-            const p = PRODUCTS.find((x) => x.category === c.id && !x.realWork) ?? PRODUCTS.find((x) => x.category === c.id)!;
+            const p = PRODUCTS.find((x) => x.category === c.id && !isPhoto(x.images[0])) ?? PRODUCTS.find((x) => x.category === c.id)!;
             return (
               <a key={c.id} href={href(`category/${c.id}`)} className="pcard group flex flex-col items-center rounded-2xl border border-line bg-white p-3 text-center">
                 <div className="card-tile aspect-square w-full">
-                  <img src={p.images[0]} alt="" loading="lazy" className={`pimg h-full w-full ${p.realWork ? 'object-cover' : 'object-contain'}`} />
+                  <img src={p.images[0]} alt="" loading="lazy" className={`pimg h-full w-full ${isPhoto(p.images[0]) ? 'object-cover' : 'object-contain'}`} />
                 </div>
                 <span className="mt-2 text-[14px] font-bold leading-tight">{c.name}</span>
               </a>

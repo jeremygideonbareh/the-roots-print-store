@@ -19,6 +19,17 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
   const panel = useRef<HTMLDivElement>(null);
   const closeT = useRef<number>();
   const logo = useRef<HTMLImageElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  // any page change closes an open menu
+  useEffect(() => {
+    const close = () => {
+      setMenu(null);
+      setDrawer(false);
+    };
+    window.addEventListener('hashchange', close);
+    return () => window.removeEventListener('hashchange', close);
+  }, []);
 
   // the header logo waits for the loader's mark to land on it
   useEffect(() => {
@@ -38,7 +49,7 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
   }, [menu]);
 
   useEffect(() => {
-    document.body.style.overflow = drawer ? 'hidden' : '';
+    document.documentElement.style.overflow = drawer ? 'hidden' : '';
     if (drawer) getLenis()?.stop();
     else getLenis()?.start();
   }, [drawer]);
@@ -53,67 +64,14 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
 
   const cat = CATEGORIES.find((c) => c.id === menu);
   const items = PRODUCTS.filter((p) => p.category === menu);
-
-  return (
-    <header className="sticky top-0 z-50">
-      <div className="bg-night text-oat">
-        <div className="shop flex h-[62px] items-center gap-3">
-          <button type="button" className="-ml-2 grid h-11 w-11 place-items-center lg:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}>
-            <Icon name="menu" />
-          </button>
-          <button type="button" className="grid h-11 w-11 place-items-center lg:hidden" aria-label="Search" onClick={onSearch}>
-            <Icon name="search" />
-          </button>
-          <a href={href('')} className="mx-auto flex shrink-0 items-center lg:mx-0" aria-label="The Roots print store home">
-            <img ref={logo} data-header-logo src={LOGO_LIGHT} alt="The Roots — Ki Thied Tynrai" className="h-9 w-auto sm:h-10" />
-          </a>
-          <nav className="ml-6 hidden h-full items-stretch lg:flex" aria-label="Shop" onMouseLeave={closeSoon}>
-            {NAV.map((n) =>
-              n.cat ? (
-                <a
-                  key={n.label}
-                  href={href(`category/${n.cat}`)}
-                  onMouseEnter={() => openMenu(n.cat!)}
-                  onFocus={() => openMenu(n.cat!)}
-                  className={`relative flex items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors xl:px-3.5 ${menu === n.cat ? 'text-white' : 'text-oat/85 hover:text-white'}`}
-                  aria-expanded={menu === n.cat}
-                >
-                  {n.label}
-                  <span className={`absolute inset-x-3 bottom-3 h-[2px] origin-left bg-clay transition-transform duration-300 ${menu === n.cat ? 'scale-x-100' : 'scale-x-0'}`} />
-                </a>
-              ) : (
-                <a key={n.label} href={n.link} onMouseEnter={() => setMenu(null)} className="flex items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold text-oat/85 hover:text-white xl:px-3.5">
-                  {n.label}
-                </a>
-              ),
-            )}
-          </nav>
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-            <button type="button" className="hidden h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:grid" aria-label="Search" onClick={onSearch}>
-              <Icon name="search" />
-            </button>
-            <a href={wa('Hi The Roots, I have a question about printing.')} target="_blank" rel="noreferrer" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="WhatsApp The Roots">
-              <Icon name="whatsapp" />
-            </a>
-            <button type="button" data-cart-btn className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label={`Cart, ${cart.count} items`} onClick={() => cart.setOpen(true)}>
-              <Icon name="cart" />
-              <span className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay px-1 text-[11px] font-bold text-white">{cart.count}</span>
-            </button>
-            <button type="button" onClick={onLogin} className="ml-1 hidden items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-semibold hover:bg-white/10 sm:flex">
-              <Icon name="user" size={20} /> <span className="whitespace-nowrap">Log in</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* mega panel */}
-      {cat && (
-        <div ref={panel} className="absolute inset-x-0 top-full hidden border-b border-line bg-white shadow-[0_30px_60px_-30px_rgba(35,28,38,0.35)] lg:block" onMouseEnter={() => window.clearTimeout(closeT.current)} onMouseLeave={closeSoon}>
+  const panelFor = (_id: CategoryId) =>
+    cat && (
+        <div ref={panel} className="absolute inset-x-0 top-full z-10 hidden border-b border-line bg-white text-ink shadow-[0_30px_60px_-30px_rgba(35,28,38,0.35)] lg:block" onMouseEnter={() => window.clearTimeout(closeT.current)} onMouseLeave={closeSoon}>
           <div className="shop grid grid-cols-[220px_1fr_auto] gap-10 py-7">
             <div className="border-r border-line pr-6">
               <p data-mi className="label mb-3 text-clay">{cat.name}</p>
               {cat.groups.map((g) => (
-                <a data-mi key={g} href={href(`category/${cat.id}`)} onClick={() => setMenu(null)} className="block py-1.5 text-[14px] text-plum2 hover:text-clay">
+                <a data-mi key={g} href={href(`category/${cat.id}?g=${encodeURIComponent(g)}`)} onClick={() => setMenu(null)} className="block py-1.5 text-[14px] text-plum2 hover:text-clay">
                   {g}
                 </a>
               ))}
@@ -141,7 +99,75 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
             </div>
           </div>
         </div>
-      )}
+    );
+
+  return (
+    <header className="sticky top-0 z-50">
+      <div className="bg-night text-oat">
+        <div className="shop flex h-[62px] items-center gap-3">
+          <button type="button" className="-ml-2 grid h-11 w-11 place-items-center lg:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}>
+            <Icon name="menu" />
+          </button>
+          <button type="button" className="grid h-11 w-11 place-items-center lg:hidden" aria-label="Search" onClick={onSearch}>
+            <Icon name="search" />
+          </button>
+          <a href={href('')} className="mx-auto flex shrink-0 items-center lg:mx-0" aria-label="The Roots print store home">
+            <img ref={logo} data-header-logo src={LOGO_LIGHT} alt="The Roots — Ki Thied Tynrai" className="h-9 w-auto sm:h-10" />
+          </a>
+          <nav
+            ref={navRef}
+            className="ml-6 hidden h-full items-stretch lg:flex"
+            aria-label="Shop"
+            onMouseLeave={closeSoon}
+            onBlur={(e) => {
+              if (!navRef.current?.contains(e.relatedTarget as Node)) setMenu(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setMenu(null);
+            }}
+          >
+            {NAV.map((n) =>
+              n.cat ? (
+                <div key={n.label} className="flex">
+                <a
+                  href={href(`category/${n.cat}`)}
+                  onMouseEnter={() => openMenu(n.cat!)}
+                  onFocus={() => openMenu(n.cat!)}
+                  className={`relative flex items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors xl:px-3.5 ${menu === n.cat ? 'text-white' : 'text-oat/85 hover:text-white'}`}
+                  aria-haspopup="true"
+                >
+                  {n.label}
+                  <span className={`absolute inset-x-3 bottom-3 h-[2px] origin-left bg-clay transition-transform duration-300 ${menu === n.cat ? 'scale-x-100' : 'scale-x-0'}`} />
+                </a>
+                {menu === n.cat && panelFor(n.cat)}
+                </div>
+              ) : (
+                <a key={n.label} href={n.link} onMouseEnter={() => setMenu(null)} className="flex items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold text-oat/85 hover:text-white xl:px-3.5">
+                  {n.label}
+                </a>
+              ),
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+            <button type="button" className="hidden h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:grid" aria-label="Search" onClick={onSearch}>
+              <Icon name="search" />
+            </button>
+            <a href={href('track')} className="hidden h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:grid" aria-label="Track your order" title="Track your order">
+              <Icon name="truck" />
+            </a>
+            <a href={wa('Hi The Roots, I have a question about printing.')} target="_blank" rel="noreferrer" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="WhatsApp The Roots">
+              <Icon name="whatsapp" />
+            </a>
+            <button type="button" data-cart-btn className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label={`Cart, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`} onClick={() => cart.setOpen(true)}>
+              <Icon name="cart" />
+              <span className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay px-1 text-[11px] font-bold text-white">{cart.count}</span>
+            </button>
+            <button type="button" onClick={onLogin} className="ml-1 hidden items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-semibold hover:bg-white/10 sm:flex">
+              <Icon name="user" size={20} /> <span className="whitespace-nowrap">Log in</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* phone drawer */}
       <div className={`fixed inset-0 z-[60] bg-night/50 transition-opacity duration-300 lg:hidden ${drawer ? 'opacity-100' : 'pointer-events-none opacity-0'}`} onClick={() => setDrawer(false)} aria-hidden="true" />

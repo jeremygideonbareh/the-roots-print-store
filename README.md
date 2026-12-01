@@ -31,6 +31,7 @@ Pages use hash routes (`#/product/round-stickers`), so the static build works on
 
 - A loader built from The Roots' wordmark: a feathered sweep, a clay ring around the "THE" disc that fills as the first images load, then the mark flies into the header.
 - Curtain page transitions carrying the mark.
+- A "brand kit" scroll scene: stickers, cards, passes and badges drop onto one stack while their labels light up.
 - Word-by-word heading reveals, clip-wipe image reveals, staggered cards, magnetic buttons, a scroll-velocity finishes marquee, a root line that draws through "How it works", and a scroll-scrubbed footer wordmark.
 - Lenis smooth scrolling on desktop and native scrolling on phones. Motion is on for everyone, with a footer Motion On/Off switch that is remembered per browser.
 
