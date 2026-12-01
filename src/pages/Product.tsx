@@ -71,7 +71,7 @@ export default function Product({ id, query = {} }: { id: string; query?: Record
 
   const summary = `${p.sizes[size].label} · ${p.materials[mat].label}${p.finishes ? ' · ' + p.finishes[fin].label : ''} · ${units(qty, p.unit)}`;
   const ready = readyBy(p.days + extraDays(qty));
-  const addToCart = () => cart.add({ productId: p.id, name: p.name, image: p.images[0], summary, qty, total: price.total }, mainImg.current);
+  const addToCart = () => cart.add({ productId: p.id, name: p.name, image: p.images[0], summary, qty, total: price.total, config: `s=${size}&m=${mat}&f=${fin}&q=${qi}` }, mainImg.current);
   const cat = CATEGORIES.find((c) => c.id === p.category)!;
   const related = PRODUCTS.filter((x) => x.category === p.category && x.id !== p.id).concat(PRODUCTS.filter((x) => x.tabs?.includes('best') && x.id !== p.id)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4);
   const tabs = ['How to order', 'Description', 'FAQs', 'Details'];
@@ -252,7 +252,7 @@ export default function Product({ id, query = {} }: { id: string; query?: Record
       </section>
 
       {/* sticky price bar */}
-      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 transition-transform duration-500 ${bar ? 'translate-y-0 shadow-[0_-20px_40px_-30px_rgba(0,0,0,0.4)]' : 'translate-y-[110%]'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-hidden={!bar}>
+      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white transition-transform duration-500 ${bar ? 'translate-y-0 shadow-[0_-20px_40px_-30px_rgba(0,0,0,0.4)]' : 'translate-y-[110%]'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-hidden={!bar}>
         <div className="shop flex items-center gap-4 py-3">
           <div className="hidden min-w-0 flex-1 sm:block">
             <p className="truncate text-[14px] font-bold">{p.name}</p>
@@ -262,7 +262,7 @@ export default function Product({ id, query = {} }: { id: string; query?: Record
             <p className="text-[12px] text-ink/55">Total (GST incl.)*</p>
             <p className="text-xl font-extrabold tabular-nums"><span ref={barTotal}>{inr(price.total, 2)}</span></p>
           </div>
-          <button type="button" className="btn btn-line hidden px-4 md:inline-flex" tabIndex={bar ? 0 : -1} onClick={addToCart} aria-label="Add to cart"><Icon name="cart" size={18} /></button>
+          <button type="button" className="btn btn-line px-3.5" tabIndex={bar ? 0 : -1} onClick={addToCart} aria-label="Add to cart"><Icon name="cart" size={18} /></button>
           <button type="button" className="btn btn-clay" tabIndex={bar ? 0 : -1} onClick={() => setStart(true)}>Get started</button>
         </div>
       </div>

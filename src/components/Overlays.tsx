@@ -88,7 +88,7 @@ export function CartDrawer() {
                     ) : (
                       <p className="mt-0.5 text-[12px] text-clay2">
                         Artwork needed ·{' '}
-                        <a href={href(`upload/${i.productId}`)} onClick={close} className="font-semibold underline">upload now</a> or we'll design it with you
+                        <a href={href(`upload/${i.productId}?${i.config ?? ''}&item=${i.key}`)} onClick={close} className="font-semibold underline">upload now</a> or we'll design it with you
                       </p>
                     )}
                     <div className="mt-1 flex items-center justify-between">

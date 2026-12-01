@@ -10,12 +10,14 @@ export type CartItem = {
   qty: number;
   total: number; // incl. GST
   file?: string;
+  config?: string; // s=&m=&f=&q= for the upload page
 };
 
 type Cart = {
   items: CartItem[];
   add: (item: Omit<CartItem, 'key'>, from?: HTMLElement | null) => void;
   remove: (key: string) => void;
+  update: (key: string, patch: Partial<CartItem>) => void;
   clear: () => void;
   open: boolean;
   setOpen: (v: boolean) => void;
@@ -73,11 +75,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const remove = useCallback((key: string) => setItems((cur) => cur.filter((i) => i.key !== key)), []);
+  const update = useCallback((key: string, patch: Partial<CartItem>) => {
+    setItems((cur) => cur.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    setOpen(true);
+  }, []);
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo(
-    () => ({ items, add, remove, clear, open, setOpen, count: items.length, total: items.reduce((s, i) => s + i.total, 0) }),
-    [items, add, remove, clear, open],
+    () => ({ items, add, remove, update, clear, open, setOpen, count: items.length, total: items.reduce((s, i) => s + i.total, 0) }),
+    [items, add, remove, update, clear, open],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

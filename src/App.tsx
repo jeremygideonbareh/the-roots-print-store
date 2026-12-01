@@ -96,10 +96,10 @@ export default function App() {
     <CartProvider>
       {loading && <Loader onDone={done} />}
       <a href="#main" className="sr-only z-[100] rounded-lg bg-night px-4 py-3 text-oat focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-      <div className="bg-clay px-4 py-1.5 text-center text-[12px] font-semibold text-white">
+      <div className="relative z-[51] bg-night px-4 py-1.5 text-center text-[11.5px] font-medium tracking-wide text-oat/70">
         Concept store for The Roots · sample prices · no real payments
       </div>
-      <Header onLogin={() => setLogin(true)} onSearch={openSearch} />
+      <Header onLogin={() => setLogin(true)} onSearch={openSearch} overlay={route.name === 'home'} />
       <main id="main" key={`${route.name}-${route.id ?? ''}-${JSON.stringify(route.query)}`}>{page}</main>
       <Footer />
       <SideTab hidden={['product', 'upload', 'checkout'].includes(route.name)} />

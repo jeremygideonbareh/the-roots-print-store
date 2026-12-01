@@ -5,15 +5,15 @@ export default {
     extend: {
       colors: {
         // The Roots' logo tile (plum to umber), softened for a shop: deep plum bar, clay actions, oat tiles
-        night: '#2d2330',
+        night: '#231e21',
         plum: '#3d2945',
         plum2: '#5e4467',
         umber: '#5c3e36',
         clay: '#b4603f',
         clay2: '#9c4f31',
         oat: '#efe8df',
-        tile: '#efe9e3',
-        paper: '#faf8f5',
+        tile: '#ebe5dd',
+        paper: '#f5f2ed',
         ink: '#231c26',
         moss: '#5c684c',
         line: '#e6e0e3',

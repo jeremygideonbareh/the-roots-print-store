@@ -12,7 +12,7 @@ const NAV: { label: string; cat?: CategoryId; link?: string }[] = [
 ];
 
 /** Dark top bar with mega-menus, search overlay, cart and login; a drawer on phones. */
-export default function Header({ onLogin, onSearch }: { onLogin: () => void; onSearch: () => void }) {
+export default function Header({ onLogin, onSearch, overlay = false }: { onLogin: () => void; onSearch: () => void; overlay?: boolean }) {
   const cart = useCart();
   const [menu, setMenu] = useState<CategoryId | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -20,6 +20,30 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
   const closeT = useRef<number>();
   const logo = useRef<HTMLImageElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const [clear, setClear] = useState(overlay);
+
+  // over the hero photo the bar is see-through; once the hero has gone by it turns solid
+  useEffect(() => {
+    if (!overlay) {
+      setClear(false);
+      return;
+    }
+    const check = () => {
+      const hero = document.querySelector('[data-hero]');
+      const spacer = hero?.closest('.pin-spacer');
+      const box = (spacer ?? hero)?.getBoundingClientRect();
+      if (!box) return setClear(false);
+      // pinned on desktop: turn solid before the photo shrinks into its card
+      setClear(spacer ? -box.top < innerHeight * 1.0 : box.bottom > 70);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    const t = setInterval(check, 400);
+    return () => {
+      window.removeEventListener('scroll', check);
+      clearInterval(t);
+    };
+  }, [overlay]);
 
   // any page change closes an open menu
   useEffect(() => {
@@ -103,7 +127,7 @@ export default function Header({ onLogin, onSearch }: { onLogin: () => void; onS
 
   return (
     <header className="sticky top-0 z-50">
-      <div className="bg-night text-oat">
+      <div className={`text-oat transition-[background-color,box-shadow,backdrop-filter] duration-500 ${clear && !menu ? 'bg-transparent' : 'bg-night shadow-[0_10px_30px_-20px_rgba(0,0,0,0.6)]'}`}>
         <div className="shop flex h-[62px] items-center gap-3">
           <button type="button" className="-ml-2 grid h-11 w-11 place-items-center lg:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}>
             <Icon name="menu" />

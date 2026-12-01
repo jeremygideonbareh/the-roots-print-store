@@ -1,25 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { CATEGORIES, OUR_WORK, PRODUCTS, TABS, TAB_MEMBERS, byId, productImg, photo, wa, isPhoto, type Product as P } from '../data/catalog';
 import { href } from '../lib/router';
 import { gsap, Flip, useGSAP, motionOff, isTouch, reveal, magnetic, ScrollTrigger, getLenis } from '../lib/motion';
-import { RootsCanvas } from '../lib/roots';
+import Hero from '../components/Hero';
 import { ProductCard, SampleNote, Words } from '../components/Bits';
 import Icon from '../components/Icon';
 
-const TYPE = ['wedding invitations', 'round stickers', 'event ID cards', 'business cards', 'product labels', 'paper bags'];
-
-// floating hero objects: render, size, position (desktop), pointer depth
-const FLOATS = [
-  { id: 'hero_sticker', cls: 'right-[6%] top-[10%] w-[20%]', d: 30 },
-  { id: 'hero_card', cls: 'right-[24%] top-[44%] w-[22%]', d: 18 },
-  { id: 'hero_idcard', cls: 'right-[2%] top-[48%] w-[15%]', d: 40 },
-  { id: 'hero_badge', cls: 'right-[30%] top-[6%] w-[11%]', d: 24 },
-  { id: 'hero_sheet', cls: 'right-[42%] top-[54%] w-[11%] hidden xl:block', d: 12 },
-];
-
 const TRUST = [
   { icon: 'file', t: 'GST invoice', d: 'on every order' },
-  { icon: 'shield', t: 'Proof first', d: 'nothing prints till you approve' },
+  { icon: 'shield', t: 'Proof first', d: 'approve before print' },
   { icon: 'pin', t: 'Pickup in Mawlai', d: 'or courier anywhere' },
   { icon: 'refresh', t: 'Easy reorders', d: 'repeat a job in one tap' },
 ];
@@ -49,52 +38,8 @@ const OCCASIONS = [
 
 export default function Home({ onSearch }: { onSearch: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState('best');
-  const [typed, setTyped] = useState('');
-
-  // typewriter in the search bar, cycling through real products
-  useEffect(() => {
-    if (motionOff()) {
-      setTyped(TYPE[0]);
-      return;
-    }
-    let i = 0;
-    let n = 0;
-    let dir = 1;
-    const t = setInterval(() => {
-      const word = TYPE[i];
-      n += dir;
-      if (n > word.length + 12) dir = -1;
-      if (n <= 0) {
-        dir = 1;
-        i = (i + 1) % TYPE.length;
-      }
-      setTyped(word.slice(0, Math.max(0, Math.min(n, word.length))));
-    }, 70);
-    return () => clearInterval(t);
-  }, []);
-
-  // roots growing behind the hero
-  useEffect(() => {
-    if (!canvas.current || motionOff()) return;
-    const rc = new RootsCanvas(canvas.current, isTouch() ? 1.25 : 1.5);
-    rc.start();
-    const g = { v: 0 };
-    const grow = () => gsap.to(g, { v: 1, duration: 4, ease: 'power2.out', onUpdate: () => rc.setGrowth(g.v) });
-    if (document.documentElement.classList.contains('is-loading')) window.addEventListener('roots:reveal', grow, { once: true });
-    else grow();
-    const move = (e: PointerEvent) => rc.setLean((e.clientX / innerWidth) * 2 - 1);
-    window.addEventListener('pointermove', move, { passive: true });
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? rc.start() : rc.stop()));
-    io.observe(canvas.current);
-    return () => {
-      io.disconnect();
-      window.removeEventListener('pointermove', move);
-      rc.destroy();
-    };
-  }, []);
 
   useGSAP(
     () => {
@@ -102,37 +47,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       reveal(root.current);
       const offMag = magnetic(root.current);
       if (motionOff()) return offMag;
-      // hero intro once the loader hands over
-      const floats = q('[data-float]');
-      gsap.set(q('[data-hero-words] .w > span'), { yPercent: 110 });
-      gsap.set(q('[data-hero-up]'), { y: 24, autoAlpha: 0 });
-      gsap.set(floats, { y: 80, autoAlpha: 0, rotate: (i) => (i % 2 ? 12 : -12) });
-      const intro = () =>
-        gsap
-          .timeline()
-          .to(q('[data-hero-words] .w > span'), { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05 }, 0.1)
-          .to(q('[data-hero-up]'), { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 0.5)
-          .to(floats, { y: 0, autoAlpha: 1, rotate: 0, duration: 1.4, ease: 'expo.out', stagger: 0.09 }, 0.3);
-      if (document.documentElement.classList.contains('is-loading')) window.addEventListener('roots:reveal', intro, { once: true });
-      else intro();
-
-      // objects bob gently, lean with the pointer and drift apart as the hero scrolls away
-      floats.forEach((f, i) => {
-        gsap.to(f.querySelector('img'), { y: i % 2 ? 12 : -12, rotate: i % 2 ? 3 : -3, duration: 3 + i * 0.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-        gsap.to(f, { yPercent: -40 - i * 18, xPercent: i % 2 ? 20 : -10, ease: 'none', scrollTrigger: { trigger: q('[data-hero]')[0], start: 'top top', end: 'bottom top', scrub: true } });
-      });
-      gsap.to(q('[data-hero-copy]'), { yPercent: 18, autoAlpha: 0.2, ease: 'none', scrollTrigger: { trigger: q('[data-hero]')[0], start: 'top top', end: 'bottom top', scrub: true } });
       let offPtr = () => {};
-      if (!isTouch()) {
-        const movers = floats.map((f, i) => ({ x: gsap.quickTo(f.querySelector('.pp'), 'x', { duration: 1, ease: 'power3.out' }), y: gsap.quickTo(f.querySelector('.pp'), 'y', { duration: 1, ease: 'power3.out' }), d: FLOATS[i].d }));
-        const mv = (e: PointerEvent) => movers.forEach((m) => {
-          m.x((e.clientX / innerWidth - 0.5) * -m.d);
-          m.y((e.clientY / innerHeight - 0.5) * -m.d);
-        });
-        window.addEventListener('pointermove', mv, { passive: true });
-        offPtr = () => window.removeEventListener('pointermove', mv);
-      }
-
       // "our work" reel drifts sideways with the scroll (rows stay swipeable on phones)
       const row = q('[data-reel] .reel-row')[0] as HTMLElement;
       const scroller = q('[data-reel]')[0] as HTMLElement;
@@ -163,7 +78,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
         ktl.to(labels[i], { color: '#231c26', duration: 0.3 }, i * 0.9 + 0.2);
         if (i > 0) ktl.to(labels[i - 1], { color: 'rgba(35,28,38,0.55)', duration: 0.3 }, i * 0.9 + 0.2);
       });
-      ktl.to({}, { duration: 0.6 });
+      ktl.to({}, { duration: 0.25 });
 
       // finishes marquee, faster with scroll velocity
       const mq = q('[data-marquee]')[0] as HTMLElement;
@@ -200,53 +115,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
 
   return (
     <div ref={root}>
-      {/* HERO */}
-      <section data-hero className="hero-grad relative overflow-hidden text-oat">
-        <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full opacity-70" aria-hidden="true" />
-        {FLOATS.map((f) => (
-          <div key={f.id} data-float className={`pointer-events-none absolute hidden md:block ${f.cls}`} aria-hidden="true">
-            <div className="pp">
-              <img src={productImg(f.id)} alt="" className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)]" />
-            </div>
-          </div>
-        ))}
-        <div data-hero-copy className="shop relative py-16 sm:py-20 md:py-24 lg:py-28">
-          <div className="max-w-[620px] text-center md:text-left">
-            <p data-hero-up className="label mb-4 text-oat/70">The Roots · Ki Thied Tynrai · Shillong</p>
-            <h1 data-hero-words className="text-[clamp(2.3rem,5.6vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.035em]" aria-label="Custom printing for brands & celebrations.">
-              {'Custom printing for brands & celebrations.'.split(' ').map((w, i, a) => (
-                <span key={i}>
-                  <span className="w" aria-hidden="true">
-                    <span className={w.startsWith('celebrations') ? 'font-display font-medium italic text-[#f0b08f]' : undefined}>{w}</span>
-                  </span>
-                  {i < a.length - 1 ? ' ' : ''}
-                </span>
-              ))}
-            </h1>
-            <p data-hero-up className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[15px] text-oat/90 md:justify-start">
-              <span className="flex items-center gap-1.5"><Icon name="bag" size={17} className="text-[#f0b08f]" />Low minimums</span>
-              <span className="flex items-center gap-1.5"><Icon name="shield" size={17} className="text-[#f0b08f]" />Free proof before print</span>
-              <span className="flex items-center gap-1.5"><Icon name="truck" size={17} className="text-[#f0b08f]" />Pickup or courier</span>
-            </p>
-            <button data-hero-up type="button" onClick={onSearch} className="mt-7 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white px-5 text-left text-ink shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5 md:max-w-[520px]" aria-label="Search products">
-              <span className="flex-1 truncate text-[16px] text-ink/50">
-                Search <span className="caret text-ink">{typed}</span>
-              </span>
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-clay text-white"><Icon name="search" size={20} /></span>
-            </button>
-            <div data-hero-up className="mt-5 flex flex-wrap justify-center gap-3 md:justify-start">
-              <a href="#shop" data-magnetic className="btn btn-clay">Shop now <Icon name="arrow" size={18} /></a>
-              <a href={wa('Hi The Roots, could I get a sample pack?')} target="_blank" rel="noreferrer" className="btn border border-oat/30 text-oat hover:text-ink">Get samples</a>
-            </div>
-          </div>
-          {/* phones: a row of the floating objects under the copy */}
-          <div className="mt-10 flex justify-center gap-3 md:hidden" aria-hidden="true">
-            {['hero_sticker', 'hero_card', 'hero_idcard'].map((id) => (
-              <img key={id} src={productImg(id)} alt="" className="w-[30%] drop-shadow-[0_20px_30px_rgba(0,0,0,0.35)]" />
-            ))}
-          </div>
-        </div>
-      </section>
+      <Hero onSearch={onSearch} />
 
       {/* TABS + GRID */}
       <section id="shop" className="scroll-mt-20">
@@ -272,7 +141,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       </section>
 
       {/* FINISHES MARQUEE */}
-      <section className="overflow-hidden border-y border-line bg-white py-5" aria-label="Finishes we print">
+      <section className="overflow-hidden py-6" aria-label="Finishes we print">
         <div data-marquee className="marquee-row">
           {[0, 1].map((k) => (
             <div key={k} className="flex shrink-0 items-center">
@@ -288,7 +157,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       </section>
 
       {/* KIT: products stack into one brand kit as you scroll */}
-      <section data-kit className="relative h-[260vh] bg-paper" aria-label="Everything with your name on it">
+      <section data-kit className="relative h-[200vh] md:h-[240vh]" aria-label="Everything with your name on it">
         <div className="sticky top-[62px] flex h-[calc(100svh-62px)] items-center overflow-hidden">
           <div className="shop grid items-center gap-6 md:grid-cols-[0.9fr_1.1fr]">
             <div>
@@ -304,9 +173,9 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
                   </li>
                 ))}
               </ol>
-              <a href="#shop" className="btn btn-plum mt-7">Build your kit <Icon name="arrow" size={18} /></a>
+              <a href={wa('Hi The Roots, could I get a quote for a brand kit (stickers, cards, passes, badges)?')} target="_blank" rel="noreferrer" className="btn btn-plum mt-7">Quote my kit <Icon name="arrow" size={18} /></a>
             </div>
-            <div className="relative mx-auto aspect-square w-full max-w-[560px]" aria-hidden="true">
+            <div className="relative mx-auto aspect-square w-full max-w-[min(560px,42svh)] md:max-w-[560px]" aria-hidden="true">
               <div className="absolute inset-[8%] rounded-full bg-tile" />
               {KIT.map((k) => (
                 <img key={k.id} data-kit-item src={productImg(k.id)} alt="" className="absolute object-contain drop-shadow-[0_24px_30px_rgba(35,28,38,0.22)]" style={k.style} />
@@ -335,7 +204,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       </section>
 
       {/* OUR WORK REEL */}
-      <section className="pb-20">
+      <section id="work" className="scroll-mt-24 pb-20">
         <div className="shop mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p data-rise className="label text-clay">Made by The Roots</p>
@@ -348,7 +217,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
             {OUR_WORK.map((w) => (
               <figure key={w.title} className="reel-frame relative overflow-hidden rounded-2xl bg-tile">
                 <img src={w.img} alt={w.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
-                <figcaption className="absolute inset-x-2 bottom-2 rounded-xl bg-night/92 px-3.5 py-2.5 text-oat">
+                <figcaption className="absolute inset-x-2 bottom-2 rounded-xl bg-night/90 px-3.5 py-2.5 text-oat">
                   <span className="label block text-oat/70">{w.note}</span>
                   <span className="text-[15px] font-bold">{w.title}</span>
                 </figcaption>
@@ -360,7 +229,7 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="bg-white py-20">
+      <section className="py-20">
         <div className="shop grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="lg:sticky lg:top-32 lg:self-start">
             <p data-rise className="label text-clay">How it works</p>

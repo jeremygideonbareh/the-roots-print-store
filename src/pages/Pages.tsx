@@ -14,12 +14,12 @@ function PageHead({ eyebrow, title, blurb, em = [], image }: { eyebrow: string; 
     gsap.to(art.current, { y: -14, rotate: 2, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.4 });
   }, [image]);
   return (
-    <section className="hero-grad relative overflow-hidden text-oat">
-      {image && <img ref={art} src={image} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-6 right-[4%] hidden w-[min(34vw,420px)] drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)] md:block" />}
+    <section className="relative overflow-hidden border-b border-line bg-tile text-ink">
+      {image && <img ref={art} src={image} alt="" aria-hidden="true" className="pointer-events-none absolute bottom-[-14%] right-[4%] hidden w-[min(30vw,380px)] drop-shadow-[0_30px_40px_rgba(35,28,38,0.25)] md:block" />}
       <div className="shop relative py-12 sm:py-16">
-        <p data-rise className="label text-oat/70">{eyebrow}</p>
+        <p data-rise className="label text-clay">{eyebrow}</p>
         <Words as="h1" text={title} className="mt-2 max-w-[20ch] text-[clamp(2rem,4.6vw,3.4rem)] font-extrabold leading-[1.04] tracking-[-0.03em]" em={em} />
-        {blurb && <p data-rise className="mt-3 max-w-xl text-oat/80">{blurb}</p>}
+        {blurb && <p data-rise className="mt-3 max-w-xl text-ink/70">{blurb}</p>}
       </div>
     </section>
   );
@@ -120,7 +120,13 @@ export function Upload({ id, query = {} }: { id: string; query?: Record<string, 
 
   const add = () => {
     if (!file) return setErr('Add your design file first.');
-    cart.add({ productId: p.id, name: p.name, image: file.url ?? p.images[0], summary, qty, total: price.total, file: file.name }, preview.current?.querySelector('img') ?? null);
+    const existing = query.item && cart.items.find((i) => i.key === query.item);
+    if (existing) {
+      // artwork for a job already in the cart: attach it rather than adding a second job
+      cart.update(existing.key, { file: file.name, image: file.url ?? existing.image });
+      return;
+    }
+    cart.add({ productId: p.id, name: p.name, image: file.url ?? p.images[0], summary, qty, total: price.total, file: file.name, config: `s=${si}&m=${mi}&f=${fi}&q=${cfg.q}` }, preview.current?.querySelector('img') ?? null);
   };
 
   return (
