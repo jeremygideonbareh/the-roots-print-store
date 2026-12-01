@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  margin: 0;
+  background: #faf8f5;
+  color: #231c26;
+  font-family: 'DM Sans', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  overflow-x: clip;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+::selection {
+  background: #5e4467;
+  color: #faf8f5;
+}
+:focus-visible {
+  outline: 2px solid #b4603f;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.font-display {
+  font-variation-settings: 'SOFT' 100, 'opsz' 120;
+}
+
+/* masked words for reveals */
+.w {
+  display: inline-block;
+  vertical-align: bottom;
+  clip-path: inset(-0.25em -0.1em -0.2em -0.1em);
+}
+.w > span {
+  display: inline-block;
+}
+
+@layer components {
+  .shop {
+    @apply mx-auto w-full max-w-shop px-4 sm:px-6;
+  }
+  .btn {
+    @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[15px] font-bold transition-colors duration-300;
+    isolation: isolate;
+  }
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: translateY(101%);
+    transition: transform 0.45s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .btn:hover::after,
+  .btn:focus-visible::after {
+    transform: translateY(0);
+  }
+  .btn-clay {
+    @apply bg-clay text-white;
+  }
+  .btn-clay::after {
+    background: #3d2945;
+  }
+  .btn-plum {
+    @apply bg-plum text-oat;
+  }
+  .btn-plum::after {
+    background: #b4603f;
+  }
+  .btn-line {
+    @apply border border-ink/20 bg-white text-ink;
+  }
+  .btn-line::after {
+    background: #efe8df;
+  }
+  .chip {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-white px-3 text-sm font-medium transition-all duration-200;
+  }
+  .chip[aria-pressed='true'] {
+    @apply border-plum bg-plum text-oat shadow-[0_8px_20px_-10px_rgba(61,41,69,0.7)];
+  }
+  .label {
+    @apply font-mono text-[11px] uppercase tracking-[0.12em];
+  }
+  .card-tile {
+    @apply relative overflow-hidden rounded-2xl bg-tile;
+  }
+}
+
+/* product card image: lifts and turns slightly on hover */
+.pcard .pimg {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pcard:hover .pimg {
+  transform: scale(1.06) rotate(-1.5deg);
+}
+.pcard .pcta {
+  transform: translateY(110%);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pcard:hover .pcta,
+.pcard:focus-within .pcta {
+  transform: translateY(0);
+}
+html.touch .pcard .pcta {
+  display: none;
+}
+
+/* hero gradient: The Roots' logo tile, plum into umber */
+.hero-grad {
+  background:
+    radial-gradient(ellipse 60% 70% at 82% 30%, rgba(180, 96, 63, 0.35), transparent 60%),
+    linear-gradient(120deg, #3d2945 0%, #4a3149 45%, #5c3e36 100%);
+}
+
+.marquee-row {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+/* reels: explicit frame widths so Safari measures the row correctly */
+.reel-frame {
+  --fh: 360px;
+  height: var(--fh);
+  width: calc(var(--fh) * 0.75);
+  flex: 0 0 auto;
+}
+@media (max-width: 767px) {
+  .reel-frame {
+    --fh: 300px;
+  }
+}
+html.touch .reel-scroller {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+html.touch .reel-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.jump-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  pointer-events: none;
+}
+
+.motion-off *,
+.motion-off *::before,
+.motion-off *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+.caret::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.live-dot {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+/* loader wordmark: feathered sweep */
+.loader-word {
+  --p: 118%;
+  -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--p) - 16%), transparent var(--p));
+  mask-image: linear-gradient(100deg, #000 calc(var(--p) - 16%), transparent var(--p));
+}
+
+/* fieldsets default to min-content width, which let the quantity row push the page wide */
+fieldset {
+  min-width: 0;
+}

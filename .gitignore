@@ -1,0 +1,13 @@
+node_modules
+dist
+.claude
+
+# raw Instagram scrape (full-size originals + scraper output); the site uses the web-sized copies in public/img
+assets/
+
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Blender renders (source PNGs) are large; the web copies live in public/img/products
+tools/renders/
