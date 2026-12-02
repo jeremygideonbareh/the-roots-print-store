@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { photo, wa } from '../data/catalog';
+import { wa } from '../data/catalog';
 import { gsap, useGSAP, motionOff, isTouch } from '../lib/motion';
 import { Confetti } from '../lib/confetti';
 import Icon from './Icon';
@@ -128,28 +128,6 @@ export default function Hero({ onSearch }: { onSearch: () => void }) {
           .to(q('[data-hero-bar] > *'), { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.08 }, 0.7);
       if (document.documentElement.classList.contains('is-loading')) window.addEventListener('roots:reveal', intro, { once: true });
       else intro();
-
-      // scroll story: words part, a small print rises with the tagline, the photo shrinks into a card
-      const touch = isTouch();
-      const tl = gsap.timeline({
-        scrollTrigger: touch
-          ? { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true }
-          : { trigger: root.current, start: 'top top', end: () => `+=${innerHeight * 1.7}`, scrub: true, pin: true, anticipatePin: 1 },
-      });
-      const dirs = [-1, -1, 1, 1];
-      lines.forEach((l, i) => tl.to(l, { xPercent: dirs[i] * (28 + i * 6), yPercent: -40 - i * 10, autoAlpha: 0, ease: 'power1.in', duration: 0.42 }, 0));
-      tl.to(q('[data-hero-bar]'), { y: 40, autoAlpha: 0, duration: 0.25, ease: 'power1.in' }, 0)
-        .to(q('[data-scrim]'), { opacity: 0.6, duration: 0.4 }, 0.05);
-      if (!touch) {
-        tl.fromTo(q('[data-inset]'), { yPercent: 120, rotate: 8, autoAlpha: 0 }, { yPercent: 0, rotate: -3, autoAlpha: 1, duration: 0.4, ease: 'power2.out' }, 0.18)
-          .fromTo(q('[data-tag] > *'), { y: 36, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.25, stagger: 0.05, ease: 'power2.out' }, 0.36)
-          .to({}, { duration: 0.18 })
-          .to(q('[data-inset], [data-tag]'), { autoAlpha: 0, y: -30, duration: 0.2, ease: 'power1.in' }, 0.82)
-          .fromTo(q('[data-frame]'), { clipPath: 'inset(0% 0% 0% 0% round 0px)' }, { clipPath: 'inset(9% 7% 9% 7% round 28px)', duration: 0.4, ease: 'power2.inOut' }, 0.9)
-          .to(q('[data-scrim]'), { opacity: 0.25, duration: 0.3 }, 0.95)
-          .fromTo(q('[data-cap]'), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.2 }, 1.1)
-          .to({}, { duration: 0.15 });
-      }
     },
     { scope: root },
   );
@@ -173,10 +151,6 @@ export default function Hero({ onSearch }: { onSearch: () => void }) {
         </div>
         <div data-scrim className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,16,18,0.55)_0%,rgba(20,16,18,0.15)_38%,rgba(20,16,18,0.2)_62%,rgba(20,16,18,0.7)_100%)] opacity-100" />
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
-        <div data-cap className="pointer-events-none absolute inset-x-[9%] bottom-[12%] flex items-end justify-between gap-4 opacity-0">
-          <p className="label text-oat/85">{s.caption}</p>
-          <a href="#work" className="pointer-events-auto label flex items-center gap-1 text-oat hover:text-[#f0b08f]">See our work <Icon name="arrow" size={14} /></a>
-        </div>
       </div>
 
       {/* the headline: four staggered lines; the last word cycles with the photo */}
@@ -194,15 +168,6 @@ export default function Hero({ onSearch }: { onSearch: () => void }) {
           </span>
         </span>
       </h1>
-
-      {/* small print that rises mid-scroll, with the tagline */}
-      <div data-inset className="pointer-events-none absolute left-[calc(50%-9vw)] top-[16%] z-10 hidden aspect-[3/4] w-[18vw] max-w-[260px] overflow-hidden rounded-2xl opacity-0 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] md:block" aria-hidden="true">
-        <img src={photo('DQrJbURidEP_01')} alt="" className="h-full w-full object-cover" />
-      </div>
-      <div data-tag className="pointer-events-none absolute inset-x-0 bottom-[13%] z-10 hidden flex-col items-center gap-4 px-6 text-center md:flex">
-        <p className="max-w-xl text-[clamp(1.2rem,1.8vw,1.6rem)] font-medium leading-snug opacity-0">Invitations, stickers, event passes and packaging, printed in Shillong. You approve a proof before anything prints.</p>
-        <a href="#shop" className="btn btn-clay pointer-events-auto opacity-0">Start shopping <Icon name="arrow" size={18} /></a>
-      </div>
 
       {/* bottom bar: what it is, search, and the shop buttons, visible from the first frame */}
       <div data-hero-bar className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-4 px-[4vw] pb-6 sm:pb-8 lg:flex-row lg:items-end lg:justify-between">
